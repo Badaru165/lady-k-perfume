@@ -1,0 +1,112 @@
+@import "tailwindcss";
+
+@theme {
+  /* Noir theme: used on the dark homepage hero and the footer */
+  --color-noir: #0a0705;
+  --color-chocolate: #1e130d;
+  --color-chocolate-light: #2c1c13;
+  --color-gold: #d4b483;
+  --color-amber-glow: #e0a04a;
+
+  /* Maison theme: used on every other page */
+  --color-cream: #f6efe4;
+  --color-champagne: #eadbc3;
+  --color-ivory: #fbf8f2;
+  --color-ink: #1a1410;
+
+  /* Fonts */
+  --font-display: "Cormorant Garamond", Georgia, serif;
+  --font-sans: "Jost", system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    background-color: var(--color-cream);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-weight: 300;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 500;
+  }
+
+  ::selection {
+    background-color: var(--color-gold);
+    color: var(--color-noir);
+  }
+}
+
+/* ---------- Hero smoke and bottle animations ---------- */
+
+@keyframes smoke-rise {
+  0% {
+    transform: translate(-50%, -50%) translate3d(0, 0, 0) scale(0.6);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-50%, -50%) translate3d(var(--drift, 0), -9rem, 0)
+      scale(2);
+    opacity: 0;
+  }
+}
+
+@keyframes mist-drift {
+  0%,
+  100% {
+    transform: translateX(-2rem) scale(1);
+  }
+  50% {
+    transform: translateX(2rem) scale(1.1);
+  }
+}
+
+@keyframes bottle-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-0.6rem);
+  }
+}
+
+.smoke-puff {
+  background: radial-gradient(
+    circle,
+    rgba(255, 245, 230, 0.95) 0%,
+    rgba(245, 236, 220, 0.4) 45%,
+    rgba(245, 236, 220, 0) 72%
+  );
+  filter: blur(11px);
+  opacity: 0;
+  animation-name: smoke-rise;
+  animation-timing-function: ease-out;
+  animation-iteration-count: infinite;
+}
+
+.smoke-mist {
+  animation: mist-drift 12s ease-in-out infinite;
+}
+
+.bottle-float {
+  animation: bottle-float 6s ease-in-out infinite;
+}
+
+/* People who ask their device for less motion get a still scene. */
+@media (prefers-reduced-motion: reduce) {
+  .smoke-puff {
+    display: none;
+  }
+  .smoke-mist,
+  .bottle-float {
+    animation: none;
+  }
+}
