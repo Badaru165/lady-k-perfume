@@ -1,3 +1,4 @@
+import { useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import ProductForm from '../../components/admin/ProductForm'
 import { addProduct, getProduct, products, updateProduct } from '../../data/products'
@@ -9,6 +10,9 @@ import { createEmptyValues, valuesFromProduct } from '../../utils/productValidat
 function AdminProductForm() {
   const { id } = useParams()
   const navigate = useNavigate()
+
+  const [saveError, setSaveError] = useState('')
+  const saving = useRef(false)
 
   const editing = id ? getProduct(id) : undefined
 
@@ -33,13 +37,30 @@ function AdminProductForm() {
     .filter((product) => product.id !== editing?.id)
     .map((product) => product.name)
 
+  // The form checks the fields first. This sends the product to the server.
   const handleSave = (input: ProductInput): boolean => {
-    const saved = editing ? updateProduct(editing.id, input) : addProduct(input)
-    if (!saved) return false
+    if (saving.current) return true
 
-    navigate('/admin/products', {
-      state: { message: `${saved.name} was ${editing ? 'updated' : 'added'}.` },
-    })
+    saving.current = true
+    setSaveError('')
+
+    const request = editing ? updateProduct(editing.id, input) : addProduct(input)
+
+    request
+      .then((saved) => {
+        navigate('/admin/products', {
+          state: { message: `${saved.name} was ${editing ? 'updated' : 'added'}.` },
+        })
+      })
+      .catch((error: unknown) => {
+        setSaveError(
+          error instanceof Error ? error.message : 'Could not save the product.',
+        )
+      })
+      .finally(() => {
+        saving.current = false
+      })
+
     return true
   }
 
@@ -56,7 +77,11 @@ function AdminProductForm() {
         {editing ? `Edit ${editing.name}` : 'Add a product'}
       </h2>
 
-      <div className="mt-8">
+      <p role="alert" className="mt-4 min-h-6 text-sm text-red-700">
+        {saveError}
+      </p>
+
+      <div className="mt-4">
         {/* The key makes React start a fresh form when the product changes. */}
         <ProductForm
           key={editing?.id ?? 'new'}

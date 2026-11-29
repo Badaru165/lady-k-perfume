@@ -1,0 +1,9 @@
+import 'dotenv/config'
+
+// Every setting the server needs is read here, once.
+export const config = {
+  port: Number(process.env.PORT) || 4000,
+  isProduction: process.env.NODE_ENV === 'production',
+  databaseUrl: process.env.DATABASE_URL ?? '',
+  databaseSsl: process.env.DATABASE_SSL === 'true',
+}

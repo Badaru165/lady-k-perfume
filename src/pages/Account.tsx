@@ -2,21 +2,19 @@ import { Link, useNavigate } from 'react-router-dom'
 import OrderStatusBadge from '../components/orders/OrderStatusBadge'
 import Button from '../components/ui/Button'
 import Container from '../components/ui/Container'
-import { isAdminEmail } from '../config/admin'
 import { useAuth } from '../hooks/useAuth'
+import { useLoad } from '../hooks/useLoad'
 import { formatDate } from '../utils/formatDate'
 import { formatPrice } from '../utils/formatPrice'
-import { getOrdersByEmail } from '../utils/orders'
+import { fetchMyOrders } from '../utils/orders'
 
 function Account() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
+  const { data: orders, error, loading } = useLoad(fetchMyOrders)
 
   // The route is protected, so this is only a safety net for TypeScript.
   if (!user) return null
-
-  const orders = getOrdersByEmail(user.email)
-  const isAdmin = isAdminEmail(user.email)
 
   const handleLogout = () => {
     logout()
@@ -38,7 +36,7 @@ function Account() {
           </div>
 
           <div className="flex flex-wrap gap-4">
-            {isAdmin && (
+            {user.role === 'admin' && (
               <Button variant="dark" to="/admin">
                 Admin dashboard
               </Button>
@@ -59,19 +57,29 @@ function Account() {
               Track an order
             </Link>
           </div>
-          <p className="mt-2 text-sm text-ink/70">
-            Orders placed with {user.email} in this browser. (Demo orders are
-            saved only here.)
-          </p>
 
-          {orders.length === 0 ? (
+          {loading && (
+            <p role="status" className="mt-8 text-sm text-ink/70">
+              Loading your orders...
+            </p>
+          )}
+
+          {error && (
+            <p role="alert" className="mt-8 text-sm text-red-700">
+              {error}
+            </p>
+          )}
+
+          {orders && orders.length === 0 && (
             <div className="mt-10 border-y border-champagne py-12 text-center">
               <p className="text-ink/80">You haven't placed an order yet.</p>
               <Button variant="dark" to="/shop" className="mt-8">
                 Explore the collection
               </Button>
             </div>
-          ) : (
+          )}
+
+          {orders && orders.length > 0 && (
             <ul className="mt-8 divide-y divide-champagne border-y border-champagne">
               {orders.map((order) => {
                 const bottles = order.items.reduce(
@@ -87,6 +95,7 @@ function Account() {
                     <div>
                       <Link
                         to={`/order/${order.id}`}
+                        state={{ order }}
                         className="font-medium underline underline-offset-4 hover:text-ink"
                       >
                         {order.id}

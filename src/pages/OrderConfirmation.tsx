@@ -1,33 +1,55 @@
-import { useEffect } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import OrderSummary from '../components/cart/OrderSummary'
 import OrderStatusBadge from '../components/orders/OrderStatusBadge'
 import TrackingTimeline from '../components/orders/TrackingTimeline'
 import Button from '../components/ui/Button'
 import Container from '../components/ui/Container'
+import { useLoad } from '../hooks/useLoad'
+import type { Order } from '../types/order'
 import { formatDate } from '../utils/formatDate'
-import { getOrder, paymentLabel } from '../utils/orders'
+import { fetchOrder, paymentLabel } from '../utils/orders'
 
-function OrderConfirmation() {
-  const { id } = useParams()
-  const order = getOrder(id)
+type OrderViewProps = {
+  id: string
+  justPlaced: Order | undefined
+}
 
-  useEffect(() => {
-    window.scrollTo(0, 0)
-  }, [])
+function OrderView({ id, justPlaced }: OrderViewProps) {
+  // Just placed: the order came with the page. Otherwise, ask the server
+  // (works for the order's owner when signed in, and for admins).
+  const { data: order, error, loading } = useLoad<Order | null>(() =>
+    justPlaced ? Promise.resolve(justPlaced) : fetchOrder(id),
+  )
 
-  if (!order) {
+  if (loading) {
+    return (
+      <section className="min-h-screen bg-cream pb-24 pt-40">
+        <Container className="text-center">
+          <p role="status" className="text-ink/70">
+            Loading your order...
+          </p>
+        </Container>
+      </section>
+    )
+  }
+
+  if (error || !order) {
     return (
       <section className="min-h-screen bg-cream pb-24 pt-40">
         <Container className="text-center">
           <h1 className="text-4xl">Order not found</h1>
           <p className="mx-auto mt-4 max-w-md text-ink/70">
-            We couldn't find that order. Orders are only saved in the browser
-            where they were placed.
+            {error ||
+              "We couldn't open that order here. You can follow it with your order number and email."}
           </p>
-          <Button variant="dark" to="/shop" className="mt-10">
-            Continue shopping
-          </Button>
+          <div className="mt-10 flex flex-wrap justify-center gap-4">
+            <Button variant="dark" to="/track">
+              Track an order
+            </Button>
+            <Button variant="outline-dark" to="/shop">
+              Continue shopping
+            </Button>
+          </div>
         </Container>
       </section>
     )
@@ -55,12 +77,14 @@ function OrderConfirmation() {
           <p className="mt-4">
             <OrderStatusBadge status={order.status} />
           </p>
+          <p className="mt-6 text-sm text-ink/70">
+            Keep your order number. You can follow your order any time on the{' '}
+            <Link to="/track" className="underline underline-offset-4 hover:text-ink">
+              tracking page
+            </Link>{' '}
+            with the email you used.
+          </p>
         </header>
-
-        <p className="mt-10 rounded border border-ink/20 bg-ivory p-4 text-center text-sm text-ink/80">
-          <strong>Demo order:</strong> no payment was taken and nothing was sent
-          to anyone. This page is saved only in this browser.
-        </p>
 
         <div className="mt-16">
           <TrackingTimeline order={order} />
@@ -123,6 +147,17 @@ function OrderConfirmation() {
       </Container>
     </section>
   )
+}
+
+function OrderConfirmation() {
+  const { id = '' } = useParams()
+  const location = useLocation()
+
+  const passed = (location.state as { order?: Order } | null)?.order
+  const justPlaced = passed && passed.id === id ? passed : undefined
+
+  // The key starts a fresh view when the order number changes.
+  return <OrderView key={id} id={id} justPlaced={justPlaced} />
 }
 
 export default OrderConfirmation

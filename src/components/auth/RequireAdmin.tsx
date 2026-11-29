@@ -1,15 +1,14 @@
 import type { ReactNode } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import Container from '../ui/Container'
-import { isAdminEmail } from '../../config/admin'
 import { useAuth } from '../../hooks/useAuth'
 
 type RequireAdminProps = {
   children: ReactNode
 }
 
-// Wrap a page in this to keep everyone except admins out.
-// Signed-out visitors are sent to sign in. Signed-in customers see a message.
+// Keeps everyone except admins out. The server enforces this too: this only
+// decides what the visitor sees.
 function RequireAdmin({ children }: RequireAdminProps) {
   const { user } = useAuth()
   const location = useLocation()
@@ -18,7 +17,7 @@ function RequireAdmin({ children }: RequireAdminProps) {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />
   }
 
-  if (!isAdminEmail(user.email)) {
+  if (user.role !== 'admin') {
     return (
       <section className="min-h-screen bg-cream pb-24 pt-40">
         <Container className="text-center">

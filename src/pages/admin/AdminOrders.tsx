@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import type { ChangeEvent } from 'react'
 import { Link } from 'react-router-dom'
 import OrderStatusBadge from '../../components/orders/OrderStatusBadge'
+import { useLoad } from '../../hooks/useLoad'
 import type { OrderStatus } from '../../types/order'
 import { formatDate } from '../../utils/formatDate'
 import { formatPrice } from '../../utils/formatPrice'
 import { statusFlow, statusLabels } from '../../utils/orderStatus'
-import { getAllOrders } from '../../utils/orders'
+import { fetchAllOrders } from '../../utils/orders'
 
 type Filter = OrderStatus | 'all'
 
@@ -16,10 +16,27 @@ const chipBase =
   'border px-4 py-2 text-xs uppercase tracking-[0.2em] transition-colors'
 
 function AdminOrders() {
-  const [orders] = useState(getAllOrders)
+  const { data, error, loading } = useLoad(fetchAllOrders)
   const [filter, setFilter] = useState<Filter>('all')
   const [query, setQuery] = useState('')
 
+  if (loading) {
+    return (
+      <p role="status" className="text-sm text-ink/70">
+        Loading orders...
+      </p>
+    )
+  }
+
+  if (error || !data) {
+    return (
+      <p role="alert" className="text-sm text-red-700">
+        {error || 'Could not load the orders.'}
+      </p>
+    )
+  }
+
+  const orders = data
   const term = query.trim().toLowerCase()
 
   const visible = orders.filter((order) => {
@@ -68,7 +85,7 @@ function AdminOrders() {
           id="admin-order-search"
           type="search"
           value={query}
-          onChange={(event: ChangeEvent<HTMLInputElement>) => setQuery(event.target.value)}
+          onChange={(event) => setQuery(event.target.value)}
           placeholder="Search by order number, name or email"
           className="w-full border-b border-ink/40 bg-transparent px-1 py-3 text-ink placeholder:text-ink/50 focus:border-ink focus:outline-none"
         />
@@ -81,7 +98,7 @@ function AdminOrders() {
       {visible.length === 0 ? (
         <p className="mt-6 border-y border-champagne py-12 text-center text-sm text-ink/70">
           {orders.length === 0
-            ? 'No orders yet. Load the sample orders from the Overview page, or place an order in the shop.'
+            ? 'No orders yet.'
             : 'No orders match your search.'}
         </p>
       ) : (

@@ -6,12 +6,14 @@ import FormField from '../../components/checkout/FormField'
 import OrderStatusBadge from '../../components/orders/OrderStatusBadge'
 import TrackingTimeline from '../../components/orders/TrackingTimeline'
 import Button from '../../components/ui/Button'
+import { useLoad } from '../../hooks/useLoad'
+import { ApiError } from '../../lib/api'
 import type { Order, OrderStatus } from '../../types/order'
 import { formatDateTime } from '../../utils/formatDate'
 import { getNextStatuses, statusLabels } from '../../utils/orderStatus'
 import {
+  fetchAdminOrder,
   generateTrackingNumber,
-  getOrder,
   paymentLabel,
   updateOrderStatus,
 } from '../../utils/orders'
@@ -37,10 +39,11 @@ function OrderManager({ initialOrder }: ManagerProps) {
   const [trackingNumber, setTrackingNumber] = useState(initialOrder.trackingNumber ?? '')
   const [errors, setErrors] = useState<FormErrors>({})
   const [message, setMessage] = useState('')
+  const [saving, setSaving] = useState(false)
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (!status) return
+    if (!status || saving) return
 
     // Shipping an order needs a carrier and a tracking number.
     const found: FormErrors = {}
@@ -64,28 +67,35 @@ function OrderManager({ initialOrder }: ManagerProps) {
       return
     }
 
-    const updated = updateOrderStatus(order.id, {
-      status,
-      note,
-      location,
-      trackingNumber,
-      carrier,
-    })
+    setSaving(true)
+    setMessage('')
 
-    if (!updated) {
-      setMessage('Sorry, that order could not be found.')
-      return
+    try {
+      const updated = await updateOrderStatus(order.id, {
+        status,
+        note,
+        location,
+        trackingNumber,
+        carrier,
+      })
+
+      // Reset the form for the next update.
+      const following = getNextStatuses(updated.status)
+      setOrder(updated)
+      setStatus(following[0] ?? '')
+      setNote('')
+      setLocation('')
+      setCarrier(updated.carrier ?? '')
+      setTrackingNumber(updated.trackingNumber ?? '')
+      setMessage(
+        `Status updated to "${statusLabels[updated.status]}". The customer can now see it.`,
+      )
+    } catch (error) {
+      if (error instanceof ApiError && error.fields) setErrors(error.fields as FormErrors)
+      setMessage(error instanceof Error ? error.message : 'Could not save the update.')
+    } finally {
+      setSaving(false)
     }
-
-    // Reset the form for the next update.
-    const following = getNextStatuses(updated.status)
-    setOrder(updated)
-    setStatus(following[0] ?? '')
-    setNote('')
-    setLocation('')
-    setCarrier(updated.carrier ?? '')
-    setTrackingNumber(updated.trackingNumber ?? '')
-    setMessage(`Status updated to "${statusLabels[updated.status]}". The customer can now see it.`)
   }
 
   return (
@@ -244,8 +254,13 @@ function OrderManager({ initialOrder }: ManagerProps) {
                   />
                 </div>
 
-                <Button type="submit" variant="dark" className="w-full sm:w-auto sm:min-w-56">
-                  Save update
+                <Button
+                  type="submit"
+                  variant="dark"
+                  disabled={saving}
+                  className="w-full sm:w-auto sm:min-w-56 disabled:opacity-50"
+                >
+                  {saving ? 'Saving...' : 'Save update'}
                 </Button>
               </form>
             )}
@@ -262,16 +277,25 @@ function OrderManager({ initialOrder }: ManagerProps) {
   )
 }
 
-function AdminOrderDetail() {
-  const { id } = useParams()
-  const order = getOrder(id)
+type LoaderProps = { id: string }
 
-  if (!order) {
+function OrderLoader({ id }: LoaderProps) {
+  const { data, error, loading } = useLoad(() => fetchAdminOrder(id))
+
+  if (loading) {
+    return (
+      <p role="status" className="text-sm text-ink/70">
+        Loading the order...
+      </p>
+    )
+  }
+
+  if (error || !data) {
     return (
       <div className="py-10">
         <h2 className="font-display text-2xl">Order not found</h2>
         <p className="mt-3 text-sm text-ink/70">
-          That order doesn't exist in this browser.
+          {error || "That order doesn't exist."}
         </p>
         <Link
           to="/admin/orders"
@@ -283,8 +307,14 @@ function AdminOrderDetail() {
     )
   }
 
-  // The key makes React start the manager fresh when you open a different order.
-  return <OrderManager key={order.id} initialOrder={order} />
+  return <OrderManager initialOrder={data} />
+}
+
+function AdminOrderDetail() {
+  const { id = '' } = useParams()
+
+  // The key starts a fresh page when you open a different order.
+  return <OrderLoader key={id} id={id} />
 }
 
 export default AdminOrderDetail

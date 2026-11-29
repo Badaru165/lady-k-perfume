@@ -9,7 +9,7 @@ import Button from '../components/ui/Button'
 import Container from '../components/ui/Container'
 import type { Order } from '../types/order'
 import { formatDate } from '../utils/formatDate'
-import { getOrderByIdAndEmail } from '../utils/orders'
+import { trackOrder } from '../utils/orders'
 
 type TrackErrors = {
   orderId?: string
@@ -25,12 +25,15 @@ function Track() {
   const [orderId, setOrderId] = useState(params.get('order') ?? '')
   const [email, setEmail] = useState('')
   const [errors, setErrors] = useState<TrackErrors>({})
+  const [searching, setSearching] = useState(false)
+  const [serverError, setServerError] = useState('')
 
   // undefined = not searched yet, null = searched but nothing found.
   const [result, setResult] = useState<Order | null | undefined>(undefined)
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (searching) return
 
     const found: TrackErrors = {}
 
@@ -54,7 +57,19 @@ function Track() {
       return
     }
 
-    setResult(getOrderByIdAndEmail(orderId, email) ?? null)
+    setSearching(true)
+    setServerError('')
+
+    try {
+      setResult(await trackOrder(orderId.trim(), email.trim()))
+    } catch (error) {
+      setResult(undefined)
+      setServerError(
+        error instanceof Error ? error.message : 'We could not look that up right now.',
+      )
+    } finally {
+      setSearching(false)
+    }
   }
 
   return (
@@ -72,11 +87,6 @@ function Track() {
             find the order number on your confirmation page.
           </p>
         </header>
-
-        <p className="mt-8 rounded border border-ink/20 bg-ivory p-4 text-sm text-ink/80">
-          <strong>Demo:</strong> orders are saved only in the browser where they
-          were placed, so tracking works on the same device.
-        </p>
 
         <form onSubmit={handleSubmit} noValidate className="mt-10">
           <div className="grid gap-x-8 sm:grid-cols-2">
@@ -104,10 +114,21 @@ function Track() {
             />
           </div>
 
-          <Button type="submit" variant="dark" className="mt-2 w-full sm:w-auto sm:min-w-56">
-            Track order
+          <Button
+            type="submit"
+            variant="dark"
+            disabled={searching}
+            className="mt-2 w-full sm:w-auto sm:min-w-56 disabled:opacity-50"
+          >
+            {searching ? 'Looking...' : 'Track order'}
           </Button>
         </form>
+
+        {serverError && (
+          <p role="alert" className="mt-10 rounded border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+            {serverError}
+          </p>
+        )}
 
         {result === null && (
           <p role="alert" className="mt-10 rounded border border-red-200 bg-red-50 p-4 text-sm text-red-800">
@@ -145,6 +166,7 @@ function Track() {
             <p className="text-center text-sm">
               <Link
                 to={`/order/${result.id}`}
+                state={{ order: result }}
                 className="underline underline-offset-4 hover:text-ink"
               >
                 View the full order details

@@ -1,18 +1,17 @@
 import { useState } from 'react'
-import type { ChangeEvent, FormEvent } from 'react'
+import type { FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import FormField from '../components/checkout/FormField'
 import Button from '../components/ui/Button'
 import Container from '../components/ui/Container'
-import { isAdminEmail } from '../config/admin'
 import { useAuth } from '../hooks/useAuth'
-import { getAccountSummaries } from '../utils/accounts'
+import type { User } from '../types/auth'
 import { loginFieldOrder, validateLogin } from '../utils/authValidation'
 import type { LoginErrors, LoginValues } from '../utils/authValidation'
 
 // Where to go after signing in: admins to the dashboard, everyone else to the shop.
-function homeFor(email: string): string {
-  return isAdminEmail(email) ? '/admin' : '/'
+function homeFor(user: User): string {
+  return user.role === 'admin' ? '/admin' : '/'
 }
 
 function Login() {
@@ -28,19 +27,9 @@ function Login() {
   const [formError, setFormError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
-  // The accounts saved on this device, split into two groups for the drop-down.
-  const accounts = getAccountSummaries()
-  const adminAccounts = accounts.filter((account) => isAdminEmail(account.email))
-  const customerAccounts = accounts.filter((account) => !isAdminEmail(account.email))
-
-  const typedEmail = values.email.trim().toLowerCase()
-  const pickedEmail = accounts.some((account) => account.email === typedEmail)
-    ? typedEmail
-    : ''
-
   // Already signed in? Nothing to do here.
   if (user && !submitting) {
-    return <Navigate to={from ?? homeFor(user.email)} replace />
+    return <Navigate to={from ?? homeFor(user)} replace />
   }
 
   const setField = (key: keyof LoginValues, value: string) => {
@@ -54,15 +43,6 @@ function Login() {
         return next
       })
     }
-  }
-
-  // Choosing an account fills in the email. The password is still typed.
-  const handlePick = (event: ChangeEvent<HTMLSelectElement>) => {
-    const email = event.target.value
-    if (!email) return
-
-    setField('email', email)
-    document.getElementById('login-password')?.focus()
   }
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -87,7 +67,7 @@ function Login() {
       return
     }
 
-    navigate(from ?? homeFor(result.user.email), { replace: true })
+    navigate(from ?? homeFor(result.user), { replace: true })
   }
 
   return (
@@ -100,55 +80,7 @@ function Login() {
           <h1 className="mt-4 text-4xl leading-tight">Sign in</h1>
         </header>
 
-        <p className="mt-8 rounded border border-ink/20 bg-ivory p-4 text-sm text-ink/80">
-          <strong>Demo accounts:</strong> they are saved only in this browser,
-          not on a server. Please don't use a password you use anywhere else.
-        </p>
-
         <form onSubmit={handleSubmit} noValidate className="mt-10">
-          {accounts.length > 0 && (
-            <div className="mb-6">
-              <label
-                htmlFor="login-account"
-                className="text-xs uppercase tracking-[0.3em] text-ink/60"
-              >
-                Choose an account
-              </label>
-              <select
-                id="login-account"
-                value={pickedEmail}
-                onChange={handlePick}
-                className="mt-1 w-full border-b border-ink/40 bg-transparent py-3 text-ink focus:border-ink focus:outline-none"
-              >
-                <option value="">Select an account on this device</option>
-
-                {adminAccounts.length > 0 && (
-                  <optgroup label="Admins">
-                    {adminAccounts.map((account) => (
-                      <option key={account.email} value={account.email}>
-                        {account.name} ({account.email})
-                      </option>
-                    ))}
-                  </optgroup>
-                )}
-
-                {customerAccounts.length > 0 && (
-                  <optgroup label="Customers">
-                    {customerAccounts.map((account) => (
-                      <option key={account.email} value={account.email}>
-                        {account.name} ({account.email})
-                      </option>
-                    ))}
-                  </optgroup>
-                )}
-              </select>
-              <p className="mt-2 text-xs text-ink/60">
-                Choosing an account fills in the email. You still enter the
-                password.
-              </p>
-            </div>
-          )}
-
           <FormField
             id="login-email"
             label="Email"

@@ -1,41 +1,46 @@
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import StatCard from '../../components/admin/StatCard'
 import OrderStatusBadge from '../../components/orders/OrderStatusBadge'
-import Button from '../../components/ui/Button'
-import { createSampleOrders, getAdminStats } from '../../utils/adminData'
+import { useLoad } from '../../hooks/useLoad'
+import type { OrderStatus } from '../../types/order'
+import { fetchStats } from '../../utils/adminApi'
 import { formatDate } from '../../utils/formatDate'
 import { formatPrice } from '../../utils/formatPrice'
 import { statusFlow, statusLabels } from '../../utils/orderStatus'
-import { addOrders, clearOrders, getAllOrders } from '../../utils/orders'
-import type { OrderStatus } from '../../types/order'
+import { fetchAllOrders } from '../../utils/orders'
 
 const allStatuses: OrderStatus[] = [...statusFlow, 'cancelled']
 
 function AdminOverview() {
-  const [orders, setOrders] = useState(getAllOrders)
+  const { data, error, loading } = useLoad(async () => {
+    const [stats, orders] = await Promise.all([fetchStats(), fetchAllOrders()])
+    return { stats, orders }
+  })
 
-  const stats = getAdminStats(orders)
+  if (loading) {
+    return (
+      <p role="status" className="text-sm text-ink/70">
+        Loading the dashboard...
+      </p>
+    )
+  }
+
+  if (error || !data) {
+    return (
+      <p role="alert" className="text-sm text-red-700">
+        {error || 'Could not load the dashboard.'}
+      </p>
+    )
+  }
+
+  const { stats, orders } = data
   const recent = orders.slice(0, 5)
 
-  // How many orders are at each status, and the biggest group (for the bar widths).
   const counts = allStatuses.map((status) => ({
     status,
     count: orders.filter((order) => order.status === status).length,
   }))
   const biggest = Math.max(1, ...counts.map((item) => item.count))
-
-  const handleSample = () => {
-    addOrders(createSampleOrders())
-    setOrders(getAllOrders())
-  }
-
-  const handleClear = () => {
-    if (window.confirm('Delete ALL orders saved in this browser? This cannot be undone.')) {
-      clearOrders()
-      setOrders([])
-    }
-  }
 
   return (
     <div className="space-y-14">
@@ -109,8 +114,7 @@ function AdminOverview() {
 
         {recent.length === 0 ? (
           <p className="mt-6 border-y border-champagne py-10 text-center text-sm text-ink/70">
-            No orders yet. Place an order on the shop, or load the sample orders
-            below.
+            No orders yet. They appear here as soon as customers order.
           </p>
         ) : (
           <ul className="mt-6 divide-y divide-champagne border-y border-champagne">
@@ -138,23 +142,6 @@ function AdminOverview() {
             ))}
           </ul>
         )}
-      </div>
-
-      <div className="bg-ivory p-6">
-        <h2 className="font-display text-xl">Demo data</h2>
-        <p className="mt-2 max-w-xl text-sm text-ink/80">
-          Orders are saved in this browser. Load six sample orders (with
-          different statuses and tracking histories) to try the dashboard, or
-          clear every order to start fresh.
-        </p>
-        <div className="mt-6 flex flex-wrap gap-4">
-          <Button variant="dark" onClick={handleSample}>
-            Load sample orders
-          </Button>
-          <Button variant="outline-dark" onClick={handleClear}>
-            Clear all orders
-          </Button>
-        </div>
       </div>
     </div>
   )

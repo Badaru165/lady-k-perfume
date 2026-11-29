@@ -1,24 +1,37 @@
-import { useState } from 'react'
-import { getCustomers } from '../../utils/adminData'
+import { useLoad } from '../../hooks/useLoad'
+import { fetchCustomers } from '../../utils/adminApi'
 import { formatDate } from '../../utils/formatDate'
 import { formatPrice } from '../../utils/formatPrice'
-import { getAllOrders } from '../../utils/orders'
 
 function AdminCustomers() {
-  const [customers] = useState(() => getCustomers(getAllOrders()))
+  const { data: customers, error, loading } = useLoad(fetchCustomers)
 
   return (
     <div>
       <h2 className="font-display text-2xl">Customers</h2>
       <p className="mt-2 max-w-xl text-sm text-ink/70">
-        People who created an account or placed an order in this browser.
+        People who created an account or placed an order.
       </p>
 
-      {customers.length === 0 ? (
+      {loading && (
+        <p role="status" className="mt-6 text-sm text-ink/70">
+          Loading customers...
+        </p>
+      )}
+
+      {error && (
+        <p role="alert" className="mt-6 text-sm text-red-700">
+          {error}
+        </p>
+      )}
+
+      {customers && customers.length === 0 && (
         <p className="mt-6 border-y border-champagne py-12 text-center text-sm text-ink/70">
           No customers yet.
         </p>
-      ) : (
+      )}
+
+      {customers && customers.length > 0 && (
         <div className="mt-6 overflow-x-auto">
           <table className="w-full min-w-[40rem] text-left text-sm">
             <caption className="sr-only">Customers</caption>

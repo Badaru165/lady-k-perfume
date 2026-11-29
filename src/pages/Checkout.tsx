@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import OrderSummary from '../components/cart/OrderSummary'
@@ -11,7 +11,7 @@ import type { CustomerDetails, PaymentMethod } from '../types/order'
 import { fieldOrder, validateCustomer } from '../utils/checkoutValidation'
 import type { FormErrors } from '../utils/checkoutValidation'
 import { formatPrice } from '../utils/formatPrice'
-import { createOrder, saveOrder } from '../utils/orders'
+import { placeOrder } from '../utils/orders'
 
 const emptyDetails: CustomerDetails = {
   fullName: '',
@@ -45,15 +45,13 @@ function Checkout() {
   const [errors, setErrors] = useState<FormErrors>({})
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('demo-card')
   const [submitting, setSubmitting] = useState(false)
-
-  // Holds the "processing" timer so we can cancel it if the page is left.
-  const timer = useRef<number | undefined>(undefined)
+  const [placeError, setPlaceError] = useState('')
 
   useEffect(() => {
     window.scrollTo(0, 0)
-    return () => window.clearTimeout(timer.current)
   }, [])
 
+  // Shown for information. The server works out the real total itself.
   const { shipping, total } = getTotals(subtotal)
 
   const setField = (key: keyof CustomerDetails, value: string) => {
@@ -69,7 +67,7 @@ function Checkout() {
     }
   }
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (submitting || items.length === 0) return
 
@@ -84,15 +82,20 @@ function Checkout() {
     }
 
     setSubmitting(true)
+    setPlaceError('')
 
-    // A short pause to feel like a real payment step. In a real shop, this is
-    // where we would send the order to a server.
-    timer.current = window.setTimeout(() => {
-      const order = createOrder(items, values, paymentMethod)
-      saveOrder(order)
+    try {
+      const order = await placeOrder(items, values, paymentMethod)
+
       clearCart()
-      navigate(`/order/${order.id}`, { replace: true })
-    }, 1200)
+      // The order travels with the page, so even a guest can see it after ordering.
+      navigate(`/order/${order.id}`, { replace: true, state: { order } })
+    } catch (error) {
+      setPlaceError(
+        error instanceof Error ? error.message : 'We could not place your order.',
+      )
+      setSubmitting(false)
+    }
   }
 
   if (items.length === 0 && !submitting) {
@@ -124,8 +127,9 @@ function Checkout() {
         <div className="mt-12 grid gap-12 lg:grid-cols-[1fr_24rem] lg:gap-16">
           <form onSubmit={handleSubmit} noValidate>
             <p className="rounded border border-ink/20 bg-ivory p-4 text-sm text-ink/80">
-              <strong>Demo checkout:</strong> nothing is charged and nothing is
-              sent. Your order is only saved in this browser.
+              <strong>Payment is simulated:</strong> no card details are asked for
+              and nothing is charged. Your order itself is real and is saved on
+              the server.
             </p>
 
             <h2 className="mt-12 font-display text-2xl">Delivery details</h2>
@@ -242,16 +246,21 @@ function Checkout() {
                 disabled={submitting}
                 className="w-full sm:w-auto sm:min-w-72 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {submitting ? 'Placing your order...' : `Place order · ${formatPrice(total)}`}
+                {submitting
+                  ? 'Placing your order...'
+                  : `Place order · ${formatPrice(total)}`}
               </Button>
 
-              <p role="status" className="mt-4 min-h-6 text-sm text-ink/70">
-                {submitting && 'Please wait, we are placing your order.'}
+              <p role="alert" className="mt-4 min-h-6 text-sm text-red-700">
+                {placeError}
               </p>
             </div>
           </form>
 
-          <aside aria-label="Order summary" className="h-fit bg-ivory p-8 lg:sticky lg:top-28">
+          <aside
+            aria-label="Order summary"
+            className="h-fit bg-ivory p-8 lg:sticky lg:top-28"
+          >
             <OrderSummary
               items={items}
               subtotal={subtotal}

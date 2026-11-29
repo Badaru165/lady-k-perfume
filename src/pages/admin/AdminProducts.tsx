@@ -2,13 +2,11 @@ import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import Button from '../../components/ui/Button'
 import { getCategory } from '../../data/categories'
-import {
-  deleteProduct,
-  products,
-  resetProducts,
-  setProductStock,
-} from '../../data/products'
+import { deleteProduct, products, setProductStock } from '../../data/products'
 import { formatPrice } from '../../utils/formatPrice'
+
+const errorText = (error: unknown) =>
+  error instanceof Error ? error.message : 'Something went wrong.'
 
 function AdminProducts() {
   const location = useLocation()
@@ -18,41 +16,37 @@ function AdminProducts() {
     () => (location.state as { message?: string } | null)?.message ?? '',
   )
 
-  // The product list lives in data/products.ts, not in React. After changing it,
-  // this counter changes, which makes React draw the page again with the new list.
+  // The list lives in data/products.ts. After a change, this counter makes
+  // React draw the page again with the newest list.
   const [, setVersion] = useState(0)
   const refresh = () => setVersion((current) => current + 1)
 
   const outOfStock = products.filter((product) => !product.inStock).length
 
-  const handleStock = (id: string, name: string, inStock: boolean) => {
-    if (setProductStock(id, inStock)) {
+  const handleStock = async (id: string, name: string, inStock: boolean) => {
+    try {
+      await setProductStock(id, inStock)
       setMessage(`${name} is now ${inStock ? 'in stock' : 'out of stock'}.`)
-    } else {
-      setMessage('Could not save that change. The browser storage may be full.')
+    } catch (error) {
+      setMessage(errorText(error))
     }
+
     refresh()
   }
 
-  const handleDelete = (id: string, name: string) => {
+  const handleDelete = async (id: string, name: string) => {
     if (
       window.confirm(
-        `Delete "${name}"? It disappears from the shop. Orders and carts that already include it are not changed.`,
+        `Delete "${name}"? It disappears from the shop. Orders that already include it are not changed.`,
       )
     ) {
-      setMessage(deleteProduct(id) ? `${name} was deleted.` : 'Could not delete it.')
-      refresh()
-    }
-  }
+      try {
+        await deleteProduct(id)
+        setMessage(`${name} was deleted.`)
+      } catch (error) {
+        setMessage(errorText(error))
+      }
 
-  const handleReset = () => {
-    if (
-      window.confirm(
-        'Go back to the original products? Every product you added or changed will be lost.',
-      )
-    ) {
-      resetProducts()
-      setMessage('The original products are back.')
       refresh()
     }
   }
@@ -79,7 +73,7 @@ function AdminProducts() {
 
       {products.length === 0 ? (
         <p className="mt-6 border-y border-champagne py-12 text-center text-sm text-ink/70">
-          There are no products. Add one, or go back to the original products.
+          There are no products. Add one.
         </p>
       ) : (
         <div className="mt-4 overflow-x-auto">
@@ -170,17 +164,6 @@ function AdminProducts() {
           </table>
         </div>
       )}
-
-      <div className="mt-12 bg-ivory p-6">
-        <h3 className="font-display text-xl">Original products</h3>
-        <p className="mt-2 max-w-xl text-sm text-ink/80">
-          Products you add or change are saved in this browser. You can go back
-          to the original eight at any time.
-        </p>
-        <Button variant="outline-dark" onClick={handleReset} className="mt-6">
-          Reset to defaults
-        </Button>
-      </div>
     </div>
   )
 }
