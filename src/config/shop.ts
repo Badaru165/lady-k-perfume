@@ -1,13 +1,23 @@
-// PLACEHOLDER numbers, in naira. Change them to your sister's real shipping rules.
-export const SHIPPING_FEE = 5000
-export const FREE_SHIPPING_THRESHOLD = 300000
+export const SHIPPING_FEE_WITHIN_BENIN = 4000
+export const SHIPPING_FEE_OUTSIDE_BENIN = 7000
+export const FREE_SHIPPING_THRESHOLD = 100000
 
-export function calculateShipping(subtotal: number): number {
+export function calculateShipping(
+  subtotal: number,
+  city = '',
+): number {
   if (subtotal <= 0) return 0
-  return subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : SHIPPING_FEE
+
+  if (subtotal >= FREE_SHIPPING_THRESHOLD) return 0
+
+  const isWithinBenin = city.trim().toLowerCase() === 'benin city'
+
+  return isWithinBenin
+    ? SHIPPING_FEE_WITHIN_BENIN
+    : SHIPPING_FEE_OUTSIDE_BENIN
 }
 
-export function getTotals(subtotal: number) {
-  const shipping = calculateShipping(subtotal)
+export function getTotals(subtotal: number, city = '') {
+  const shipping = calculateShipping(subtotal, city)
   return { shipping, total: subtotal + shipping }
 }

@@ -3,7 +3,7 @@ import type { ChangeEvent, FormEvent } from 'react'
 import FormField from '../checkout/FormField'
 import Button from '../ui/Button'
 import { categories } from '../../data/categories'
-import type { CategorySlug } from '../../types'
+import type { CategorySlug, ProductGender } from '../../types'
 import type { ProductInput } from '../../types/productInput'
 import {
   MAX_SIZES,
@@ -106,8 +106,11 @@ function ProductForm({
   }
 
   const removeSize = (index: number) => {
-    update({ sizes: values.sizes.filter((_, position) => position !== index) }, 'sizes')
-  }
+  update(
+    { sizes: values.sizes.filter((_, position) => position !== index) },
+    'sizes',
+  )
+}
 
   const handlePhoto = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
@@ -163,6 +166,35 @@ function ProductForm({
           onChange={(value) => update({ name: value }, 'name')}
           error={errors.name}
         />
+
+        <FormField
+          id="product-brand"
+          label="Brand"
+          value={values.brand}
+          onChange={(value) => update({ brand: value })}
+        />
+
+        <div className="mt-4">
+          <label
+            htmlFor="product-gender"
+            className="block text-xs uppercase tracking-[0.3em] text-ink/60"
+          >
+            Gender
+          </label>
+
+          <select
+            id="product-gender"
+            value={values.gender}
+            onChange={(event) =>
+              update({ gender: event.target.value as ProductGender })
+            }
+            className="mt-2 w-full border-b border-ink/40 bg-transparent py-3 text-ink focus:border-ink focus:outline-none"
+          >
+            <option value="Women">Women</option>
+            <option value="Men">Men</option>
+            <option value="Unisex">Unisex</option>
+          </select>
+        </div>
 
         <FormField
           id="product-description"
@@ -315,9 +347,15 @@ function ProductForm({
           <div className="mt-4 flex flex-wrap items-start gap-6">
             <div className="flex h-40 w-32 items-center justify-center overflow-hidden bg-champagne">
               {values.image ? (
-                <img src={values.image} alt="Product preview" className="h-full w-full object-cover" />
+                <img
+                  src={values.image}
+                  alt="Product preview"
+                  className="h-full w-full object-cover"
+                />
               ) : (
-                <span className="font-display text-3xl tracking-[0.2em] text-ink/30">LK</span>
+                <span className="font-display text-3xl tracking-[0.2em] text-ink/30">
+                  LK
+                </span>
               )}
             </div>
 
@@ -370,7 +408,12 @@ function ProductForm({
         </p>
 
         <div className="mt-4 flex flex-wrap gap-4">
-          <Button type="submit" variant="dark" disabled={photoBusy} className="disabled:opacity-50">
+          <Button
+            type="submit"
+            variant="dark"
+            disabled={photoBusy}
+            className="disabled:opacity-50"
+          >
             {submitLabel}
           </Button>
           <Button variant="outline-dark" onClick={onCancel}>

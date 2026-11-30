@@ -77,11 +77,6 @@ function Register() {
           <h1 className="mt-4 text-4xl leading-tight">Create an account</h1>
         </header>
 
-        <p className="mt-8 rounded border border-ink/20 bg-ivory p-4 text-sm text-ink/80">
-          <strong>Demo accounts:</strong> they are saved only in this browser,
-          not on a server. Please don't use a password you use anywhere else.
-        </p>
-
         <form onSubmit={handleSubmit} noValidate className="mt-10">
           <FormField
             id="register-name"

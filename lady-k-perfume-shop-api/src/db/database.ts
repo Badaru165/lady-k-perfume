@@ -29,7 +29,6 @@ export async function many<T extends pg.QueryResultRow>(
   params: unknown[] = [],
   executor: Executor = pool,
 ): Promise<T[]> {
-  // A pool and a single connection both have the same query() method.
   const result = await (executor as pg.Pool).query<T>(text, params)
   return result.rows
 }
@@ -95,6 +94,9 @@ export async function initDatabase(): Promise<void> {
       id          TEXT PRIMARY KEY,
       sort_order  BIGINT GENERATED ALWAYS AS IDENTITY,
       name        TEXT NOT NULL UNIQUE,
+      brand       TEXT,
+      gender      TEXT NOT NULL DEFAULT 'Unisex'
+                  CHECK (gender IN ('Women', 'Men', 'Unisex')),
       description TEXT NOT NULL,
       categories  JSONB NOT NULL,
       notes       JSONB NOT NULL,
@@ -105,6 +107,11 @@ export async function initDatabase(): Promise<void> {
       image       TEXT,
       created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
     );
+
+    -- Safely add these columns to existing products tables too.
+    ALTER TABLE products ADD COLUMN IF NOT EXISTS brand TEXT;
+    ALTER TABLE products
+      ADD COLUMN IF NOT EXISTS gender TEXT NOT NULL DEFAULT 'Unisex';
 
     CREATE TABLE IF NOT EXISTS product_sizes (
       id         BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

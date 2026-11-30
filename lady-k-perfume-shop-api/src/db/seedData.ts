@@ -2,6 +2,8 @@
 export type SeedProduct = {
   id: string
   name: string
+  brand: string
+  gender: 'Women' | 'Men' | 'Unisex'
   description: string
   categories: string[]
   notes: { top: string[]; heart: string[]; base: string[] }
@@ -16,6 +18,8 @@ export const seedProducts: SeedProduct[] = [
   {
     id: '1',
     name: 'Velvet Rose',
+    brand: '',
+    gender: 'Women',
     description:
       'A soft, romantic floral built around deep rose petals and a warm vanilla finish. Made for evenings that deserve to be remembered.',
     categories: ['womens'],
@@ -36,6 +40,8 @@ export const seedProducts: SeedProduct[] = [
   {
     id: '2',
     name: 'Amber Noir',
+    brand: '',
+    gender: 'Men',
     description:
       'A dark, confident amber with smoky woods and a trace of leather. Strong presence, slow to fade.',
     categories: ['mens', 'luxury'],
@@ -56,6 +62,8 @@ export const seedProducts: SeedProduct[] = [
   {
     id: '3',
     name: 'Golden Jasmine',
+    brand: '',
+    gender: 'Women',
     description:
       'Sun-warmed jasmine wrapped in honeyed amber. Bright at first, then soft and glowing on the skin.',
     categories: ['womens'],
@@ -76,6 +84,8 @@ export const seedProducts: SeedProduct[] = [
   {
     id: '4',
     name: 'Midnight Oud',
+    brand: '',
+    gender: 'Unisex',
     description:
       'Rich oud and resin with a whisper of spice. A deep, mysterious scent for anyone who likes to be remembered.',
     categories: ['unisex', 'luxury'],
@@ -96,6 +106,8 @@ export const seedProducts: SeedProduct[] = [
   {
     id: '5',
     name: 'Vanilla Silk',
+    brand: '',
+    gender: 'Women',
     description:
       'A light, creamy body spray that feels like silk on the skin. Sweet, gentle and easy to wear every day.',
     categories: ['womens', 'body-sprays'],
@@ -116,6 +128,8 @@ export const seedProducts: SeedProduct[] = [
   {
     id: '6',
     name: 'Citrus Dawn',
+    brand: '',
+    gender: 'Unisex',
     description:
       'A fresh morning splash of citrus and green leaves. Clean, bright and made for warm days.',
     categories: ['unisex', 'body-sprays'],
@@ -136,6 +150,8 @@ export const seedProducts: SeedProduct[] = [
   {
     id: '7',
     name: 'Pearl Musk',
+    brand: '',
+    gender: 'Unisex',
     description:
       'A soft, skin-close perfume oil. Clean white musk with a creamy glow, applied with a single touch.',
     categories: ['unisex', 'perfume-oils'],
@@ -156,6 +172,8 @@ export const seedProducts: SeedProduct[] = [
   {
     id: '8',
     name: 'Royal Saffron',
+    brand: '',
+    gender: 'Unisex',
     description:
       'Our most exclusive blend: precious saffron, rose and aged woods. A fragrance made to feel like a ceremony.',
     categories: ['luxury'],

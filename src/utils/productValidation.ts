@@ -1,4 +1,4 @@
-import type { CategorySlug, Product } from '../types'
+import type { CategorySlug, Product, ProductGender } from '../types'
 import type { ProductInput } from '../types/productInput'
 
 export type SizeFormValue = {
@@ -9,6 +9,8 @@ export type SizeFormValue = {
 // What the form holds while the admin is typing.
 export type ProductFormValues = {
   name: string
+  brand: string
+  gender: ProductGender
   description: string
   categories: CategorySlug[]
   sizes: SizeFormValue[]
@@ -34,6 +36,8 @@ export const MAX_SIZES = 4
 export function createEmptyValues(): ProductFormValues {
   return {
     name: '',
+    brand: '',
+    gender: 'Unisex',
     description: '',
     categories: [],
     sizes: [{ label: '', price: '' }],
@@ -51,6 +55,8 @@ export function createEmptyValues(): ProductFormValues {
 export function valuesFromProduct(product: Product): ProductFormValues {
   return {
     name: product.name,
+    brand: product.brand,
+    gender: product.gender,
     description: product.description,
     categories: [...product.categories],
     sizes: product.sizes.map((size) => ({
@@ -148,6 +154,8 @@ export function validateProductValues(
 export function toProductInput(values: ProductFormValues): ProductInput {
   return {
     name: values.name.trim(),
+    brand: values.brand.trim(),
+    gender: values.gender,
     description: values.description.trim(),
     categories: values.categories,
     sizes: values.sizes.map((size) => ({

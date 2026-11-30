@@ -32,7 +32,9 @@ function ProductCard({ product }: ProductCardProps) {
       </div>
 
       <h3 className="mt-5 text-xl">{product.name}</h3>
-      <p className="mt-1 text-sm text-ink/70">{formatPrice(product.price)}</p>
+      <p className="mt-1 text-sm text-ink/70">
+  {formatPrice(Math.min(...product.sizes.map((size) => size.price)))}
+</p>
     </Link>
   )
 }

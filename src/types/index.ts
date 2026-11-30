@@ -5,6 +5,17 @@ export type CategorySlug =
   | 'luxury'
   | 'body-sprays'
   | 'perfume-oils'
+  | 'body-mists'
+  | 'air-fresheners'
+  | 'candles'
+  | 'diffusers'
+  | 'deodorants'
+  | 'roll-ons'
+  | 'mini-perfumes'
+
+  export type ProductGender = 'Women' | 'Men' | 'Unisex'
+
+export type ProductBrand = string
 
 export type ProductSize = {
   label: string // for example '50 ml'
@@ -20,18 +31,18 @@ export type ProductNotes = {
 export type Product = {
   id: string
   name: string
-  price: number // the starting price: the price of the smallest size
+  brand: ProductBrand
+  gender: ProductGender
+  description: string
   categories: CategorySlug[]
-  image?: string
+  sizes: ProductSize[]
+  notes: ProductNotes
   featured: boolean
   isNew: boolean
   popular: boolean
-  description: string
-  sizes: ProductSize[]
-  notes: ProductNotes
   inStock: boolean
+  image?: string
 }
-
 export type CartItem = {
   productId: string
   name: string

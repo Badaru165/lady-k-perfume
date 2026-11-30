@@ -11,6 +11,7 @@ type OrderRow = {
   phone: string
   address: string
   city: string
+  lga: string
   state: string
   country: string
   notes: string
@@ -39,7 +40,6 @@ type EventRow = {
   created_at: Date
 }
 
-// The shape sent to the browser. It matches the frontend's Order type.
 export type OrderDto = {
   id: string
   createdAt: string
@@ -56,6 +56,7 @@ export type OrderDto = {
     phone: string
     address: string
     city: string
+    lga: string
     state: string
     country: string
     notes: string
@@ -65,7 +66,12 @@ export type OrderDto = {
   shipping: number
   total: number
   status: OrderStatus
-  events: { status: OrderStatus; at: string; note: string; location?: string }[]
+  events: {
+    status: OrderStatus
+    at: string
+    note: string
+    location?: string
+  }[]
   trackingNumber?: string
   carrier?: string
 }
@@ -84,6 +90,7 @@ async function toOrder(row: OrderRow): Promise<OrderDto> {
   return {
     id: row.id,
     createdAt: row.created_at.toISOString(),
+
     items: items.map((item) => ({
       productId: item.product_id ?? '',
       name: item.name,
@@ -91,39 +98,52 @@ async function toOrder(row: OrderRow): Promise<OrderDto> {
       price: item.price,
       quantity: item.quantity,
     })),
+
     customer: {
       fullName: row.customer_name,
       email: row.email,
       phone: row.phone,
       address: row.address,
       city: row.city,
+      lga: row.lga,
       state: row.state,
       country: row.country,
       notes: row.notes,
     },
+
     paymentMethod: row.payment_method,
     subtotal: row.subtotal,
     shipping: row.shipping,
     total: row.total,
+
     status: isOrderStatus(row.status) ? row.status : 'placed',
+
     events: events.map((event) => ({
       status: isOrderStatus(event.status) ? event.status : 'placed',
       at: event.created_at.toISOString(),
       note: event.note,
       ...(event.location ? { location: event.location } : {}),
     })),
-    ...(row.tracking_number ? { trackingNumber: row.tracking_number } : {}),
+
+    ...(row.tracking_number
+      ? { trackingNumber: row.tracking_number }
+      : {}),
+
     ...(row.carrier ? { carrier: row.carrier } : {}),
   }
 }
 
-export async function getOrderById(id: string): Promise<OrderDto | undefined> {
-  const row = await one<OrderRow>('SELECT * FROM orders WHERE id = $1', [id])
+export async function getOrderById(
+  id: string,
+): Promise<OrderDto | undefined> {
+  const row = await one<OrderRow>(
+    'SELECT * FROM orders WHERE id = $1',
+    [id],
+  )
+
   return row ? toOrder(row) : undefined
 }
 
-// Orders that belong to a signed-in person: placed while signed in, or placed
-// as a guest with the same email.
 export async function listOrdersForUser(
   userId: string,
   email: string,
@@ -137,11 +157,13 @@ export async function listOrdersForUser(
 }
 
 export async function listAllOrders(): Promise<OrderDto[]> {
-  const rows = await many<OrderRow>('SELECT * FROM orders ORDER BY created_at DESC')
+  const rows = await many<OrderRow>(
+    'SELECT * FROM orders ORDER BY created_at DESC',
+  )
+
   return Promise.all(rows.map(toOrder))
 }
 
-// For the public tracking page: the order number AND the email must match.
 export async function findOrderForTracking(
   id: string,
   email: string,
@@ -157,6 +179,7 @@ export async function findOrderForTracking(
 function createOrderId(): string {
   const time = Date.now().toString(36).toUpperCase()
   const random = randomBytes(2).toString('hex').toUpperCase()
+
   return `LK-${time}-${random}`
 }
 
@@ -178,9 +201,9 @@ export type NewOrder = {
   total: number
 }
 
-// Saves the order, its items and its first tracking event, all together.
-// A transaction means either everything is saved, or nothing is.
-export async function insertOrder(input: NewOrder): Promise<OrderDto> {
+export async function insertOrder(
+  input: NewOrder,
+): Promise<OrderDto> {
   const id = createOrderId()
   const now = new Date()
 
@@ -189,10 +212,10 @@ export async function insertOrder(input: NewOrder): Promise<OrderDto> {
 
     await execute(
       `INSERT INTO orders
-         (id, user_id, customer_name, email, phone, address, city, state, country,
+         (id, user_id, customer_name, email, phone, address, city, lga, state, country,
           notes, payment_method, subtotal, shipping, total, status, created_at)
        VALUES
-         ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, 'placed', $15)`,
+         ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, 'placed', $16)`,
       [
         id,
         input.userId,
@@ -201,6 +224,7 @@ export async function insertOrder(input: NewOrder): Promise<OrderDto> {
         c.phone,
         c.address,
         c.city,
+        c.lga,
         c.state,
         c.country,
         c.notes,
@@ -215,15 +239,24 @@ export async function insertOrder(input: NewOrder): Promise<OrderDto> {
 
     for (const line of input.lines) {
       await execute(
-        `INSERT INTO order_items (order_id, product_id, name, size, price, quantity)
+        `INSERT INTO order_items
+           (order_id, product_id, name, size, price, quantity)
          VALUES ($1, $2, $3, $4, $5, $6)`,
-        [id, line.productId, line.name, line.size, line.price, line.quantity],
+        [
+          id,
+          line.productId,
+          line.name,
+          line.size,
+          line.price,
+          line.quantity,
+        ],
         client,
       )
     }
 
     await execute(
-      `INSERT INTO order_events (order_id, status, note, location, created_at)
+      `INSERT INTO order_events
+         (order_id, status, note, location, created_at)
        VALUES ($1, 'placed', $2, NULL, $3)`,
       [id, statusDescriptions.placed, now],
       client,
@@ -231,7 +264,10 @@ export async function insertOrder(input: NewOrder): Promise<OrderDto> {
   })
 
   const order = await getOrderById(id)
-  if (!order) throw new Error('The order was saved but could not be read back.')
+
+  if (!order) {
+    throw new Error('The order was saved but could not be read back.')
+  }
 
   return order
 }
@@ -244,13 +280,11 @@ export type StatusUpdate = {
   carrier: string
 }
 
-// Moves an order to a new status and adds a line to its history.
 export async function applyStatusUpdate(
   id: string,
   update: StatusUpdate,
 ): Promise<OrderDto | undefined> {
   await withTransaction(async (client) => {
-    // NULLIF/COALESCE: an empty tracking number or carrier keeps the old value.
     await execute(
       `UPDATE orders
        SET status = $2,
@@ -262,7 +296,8 @@ export async function applyStatusUpdate(
     )
 
     await execute(
-      `INSERT INTO order_events (order_id, status, note, location, created_at)
+      `INSERT INTO order_events
+         (order_id, status, note, location, created_at)
        VALUES ($1, $2, $3, $4, $5)`,
       [
         id,

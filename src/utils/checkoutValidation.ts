@@ -8,8 +8,9 @@ export const fieldOrder: (keyof CustomerDetails)[] = [
   'email',
   'phone',
   'address',
-  'city',
   'state',
+  'lga',
+  'city',
   'country',
 ]
 
@@ -36,16 +37,20 @@ export function validateCustomer(values: CustomerDetails): FormErrors {
     errors.address = 'Please enter your delivery address.'
   }
 
+  if (values.state.trim().length < 2) {
+    errors.state = 'Please select your state.'
+  }
+
+  if (values.lga.trim().length < 2) {
+    errors.lga = 'Please select your Local Government Area.'
+  }
+
   if (values.city.trim().length < 2) {
     errors.city = 'Please enter your city.'
   }
 
-  if (values.state.trim().length < 2) {
-    errors.state = 'Please enter your state or region.'
-  }
-
   if (values.country.trim().length < 2) {
-    errors.country = 'Please enter your country.'
+    errors.country = 'Please select your country.'
   }
 
   return errors

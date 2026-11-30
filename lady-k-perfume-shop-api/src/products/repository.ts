@@ -6,6 +6,8 @@ import type { ProductInput } from './schemas'
 type ProductRow = {
   id: string
   name: string
+  brand: string | null
+  gender: ProductInput['gender']
   description: string
   categories: string[]
   notes: { top: string[]; heart: string[]; base: string[] }
@@ -18,7 +20,6 @@ type ProductRow = {
 
 type SizeRow = { product_id: string; label: string; price: number }
 
-// A database row -> the same shape the frontend's Product type uses.
 function toProduct(row: ProductRow, sizes: SizeRow[]) {
   const ownSizes = sizes
     .filter((size) => size.product_id === row.id)
@@ -27,8 +28,10 @@ function toProduct(row: ProductRow, sizes: SizeRow[]) {
   return {
     id: row.id,
     name: row.name,
+    brand: row.brand ?? '',
+    gender: row.gender,
     price: ownSizes.length > 0 ? Math.min(...ownSizes.map((size) => size.price)) : 0,
-    categories: row.categories, // JSONB comes back already parsed
+    categories: row.categories,
     image: row.image ?? undefined,
     featured: row.featured,
     isNew: row.is_new,
@@ -77,18 +80,20 @@ async function insertSizes(
   }
 }
 
-// Saves a product and its sizes together (all or nothing).
 export async function createProduct(input: ProductInput): Promise<ProductDto> {
   const id = `p-${Date.now().toString(36)}${randomBytes(2).toString('hex')}`
 
   await withTransaction(async (client) => {
     await execute(
       `INSERT INTO products
-         (id, name, description, categories, notes, featured, is_new, popular, in_stock, image)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+         (id, name, brand, gender, description, categories, notes,
+          featured, is_new, popular, in_stock, image)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
       [
         id,
         input.name,
+        input.brand.trim() || null,
+        input.gender,
         input.description,
         JSON.stringify(input.categories),
         JSON.stringify(input.notes),
@@ -110,7 +115,6 @@ export async function createProduct(input: ProductInput): Promise<ProductDto> {
   return created
 }
 
-// Replaces a product's details and sizes. Returns undefined if it doesn't exist.
 export async function updateProduct(
   id: string,
   input: ProductInput,
@@ -120,12 +124,15 @@ export async function updateProduct(
   await withTransaction(async (client) => {
     await execute(
       `UPDATE products
-       SET name = $2, description = $3, categories = $4, notes = $5,
-           featured = $6, is_new = $7, popular = $8, in_stock = $9, image = $10
+       SET name = $2, brand = $3, gender = $4, description = $5,
+           categories = $6, notes = $7, featured = $8, is_new = $9,
+           popular = $10, in_stock = $11, image = $12
        WHERE id = $1`,
       [
         id,
         input.name,
+        input.brand.trim() || null,
+        input.gender,
         input.description,
         JSON.stringify(input.categories),
         JSON.stringify(input.notes),
@@ -151,7 +158,6 @@ export async function setProductStock(id: string, inStock: boolean): Promise<boo
   )
 }
 
-// Old orders keep working: they store a copy of the name and price.
 export async function deleteProduct(id: string): Promise<boolean> {
   return (await execute('DELETE FROM products WHERE id = $1', [id])) > 0
 }

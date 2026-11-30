@@ -17,16 +17,18 @@ if ((existing?.count ?? 0) > 0) {
   console.log('The database already has products. Nothing to do.')
   console.log('(Run "npm run seed:reset" to replace them with the starting products.)')
 } else {
-  // A transaction: either everything is saved, or nothing is.
   await withTransaction(async (client) => {
     for (const product of seedProducts) {
       await execute(
         `INSERT INTO products
-           (id, name, description, categories, notes, featured, is_new, popular, in_stock)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+           (id, name, brand, gender, description, categories, notes,
+            featured, is_new, popular, in_stock)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
         [
           product.id,
           product.name,
+          product.brand.trim() || null,
+          product.gender,
           product.description,
           JSON.stringify(product.categories),
           JSON.stringify(product.notes),

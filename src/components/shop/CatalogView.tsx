@@ -22,7 +22,7 @@ type CatalogViewProps = {
 }
 
 const chipBase =
-  'border px-4 py-2 text-xs uppercase tracking-[0.25em] transition-colors'
+  'shrink-0 border px-4 py-2 text-xs uppercase tracking-[0.25em] transition-colors'
 const chipActive = 'border-noir bg-noir text-cream'
 const chipIdle = 'border-ink/30 text-ink/80 hover:border-ink hover:text-ink'
 
@@ -33,23 +33,22 @@ function CatalogView({
   products,
   activeCategory,
 }: CatalogViewProps) {
-  // The search words and the sort choice live in the address bar.
   const [params, setParams] = useSearchParams()
 
   const query = params.get('q') ?? ''
   const sortParam = params.get('sort')
   const sort: SortKey = isSortKey(sortParam) ? sortParam : 'featured'
 
-  // Filter by the search words, then sort what is left.
   const term = query.trim().toLowerCase()
+
   const matches = term
     ? products.filter((product) => searchText(product).includes(term))
     : products
+
   const visible = sortProducts(matches, sort)
 
   const hasFilters = term !== '' || sort !== 'featured'
 
-  // Change one value in the address and keep the others.
   const setParam = (key: string, value: string) => {
     const next = new URLSearchParams(params)
 
@@ -59,8 +58,6 @@ function CatalogView({
       next.delete(key)
     }
 
-    // "replace" updates the current history entry, so typing doesn't
-    // fill the Back button with one entry per letter.
     setParams(next, { replace: true })
   }
 
@@ -79,36 +76,43 @@ function CatalogView({
           <p className="text-xs uppercase tracking-[0.4em] text-ink/60">
             {eyebrow}
           </p>
+
           <h1 className="mt-4 text-4xl leading-tight md:text-5xl">{title}</h1>
+
           {description && (
             <p className="mt-6 leading-relaxed text-ink/80">{description}</p>
           )}
         </header>
 
-        {/* Category buttons */}
-        <nav aria-label="Categories" className="mt-12 flex flex-wrap gap-3">
-          <Link
-            to="/shop"
-            aria-current={!activeCategory ? 'page' : undefined}
-            className={`${chipBase} ${!activeCategory ? chipActive : chipIdle}`}
-          >
-            All
-          </Link>
+        {/* Category navigation */}
+        <nav
+          aria-label="Categories"
+          className="mt-12 overflow-x-auto pb-3"
+        >
+          <div className="flex min-w-max flex-nowrap gap-3 lg:flex-wrap lg:min-w-0">
+            <Link
+              to="/shop"
+              aria-current={!activeCategory ? 'page' : undefined}
+              className={`${chipBase} ${!activeCategory ? chipActive : chipIdle}`}
+            >
+              All
+            </Link>
 
-          {categories.map((category) => {
-            const isActive = category.slug === activeCategory
+            {categories.map((category) => {
+              const isActive = category.slug === activeCategory
 
-            return (
-              <Link
-                key={category.slug}
-                to={`/category/${category.slug}`}
-                aria-current={isActive ? 'page' : undefined}
-                className={`${chipBase} ${isActive ? chipActive : chipIdle}`}
-              >
-                {category.label}
-              </Link>
-            )
-          })}
+              return (
+                <Link
+                  key={category.slug}
+                  to={`/category/${category.slug}`}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`${chipBase} ${isActive ? chipActive : chipIdle}`}
+                >
+                  {category.label}
+                </Link>
+              )
+            })}
+          </div>
         </nav>
 
         {/* Search and sort */}
@@ -117,6 +121,7 @@ function CatalogView({
             <label htmlFor="catalog-search" className="sr-only">
               Search fragrances
             </label>
+
             <input
               id="catalog-search"
               type="search"
@@ -132,6 +137,7 @@ function CatalogView({
               <label htmlFor="catalog-sort" className="sr-only">
                 Sort by
               </label>
+
               <select
                 id="catalog-sort"
                 value={sort}
@@ -171,9 +177,11 @@ function CatalogView({
         ) : (
           <div className="mt-16 text-center">
             <p className="font-display text-2xl">No fragrances found</p>
+
             <p className="mx-auto mt-3 max-w-sm text-ink/70">
               Try a different word, or clear your search.
             </p>
+
             <Button
               variant="outline-dark"
               onClick={clearFilters}

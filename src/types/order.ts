@@ -1,8 +1,7 @@
 import type { CartItem } from './index'
 
-export type PaymentMethod = 'demo-card' | 'pay-on-delivery'
+export type PaymentMethod = 'bank-transfer'
 
-// Where an order is in its journey. 'cancelled' is outside the normal journey.
 export type OrderStatus =
   | 'placed'
   | 'processing'
@@ -11,10 +10,9 @@ export type OrderStatus =
   | 'delivered'
   | 'cancelled'
 
-// One line in an order's history, for example "Shipped, 12 Nov, 10:30".
 export type TrackingEvent = {
   status: OrderStatus
-  at: string // an ISO date, for example 2026-11-13T10:00:00.000Z
+  at: string
   note: string
   location?: string
 }
@@ -25,6 +23,7 @@ export type CustomerDetails = {
   phone: string
   address: string
   city: string
+  lga: string
   state: string
   country: string
   notes: string
@@ -40,7 +39,7 @@ export type Order = {
   shipping: number
   total: number
   status: OrderStatus
-  events: TrackingEvent[] // the history, oldest first
+  events: TrackingEvent[]
   trackingNumber?: string
   carrier?: string
 }

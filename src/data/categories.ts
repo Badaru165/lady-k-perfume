@@ -2,19 +2,17 @@ import type { CategorySlug } from '../types'
 
 export type Category = {
   slug: CategorySlug
-  label: string // short name, used on the buttons
-  title: string // the big heading on the category page
+  label: string
+  title: string
   description: string
 }
 
-// The same six slugs as the footer links and the CategorySlug type.
 export const categories: Category[] = [
   {
     slug: 'womens',
     label: "Women's",
     title: "Women's fragrances",
-    description:
-      'Florals, vanilla and warm amber, made to linger on the skin.',
+    description: 'Florals, vanilla and warm amber, made to linger on the skin.',
   },
   {
     slug: 'mens',
@@ -32,8 +30,7 @@ export const categories: Category[] = [
     slug: 'luxury',
     label: 'Luxury',
     title: 'The luxury collection',
-    description:
-      'Our most exclusive blends, composed with precious woods, resins and florals.',
+    description: 'Our most exclusive fragrance collection.',
   },
   {
     slug: 'body-sprays',
@@ -47,9 +44,50 @@ export const categories: Category[] = [
     title: 'Perfume oils',
     description: 'Skin-close oils, applied with a single touch.',
   },
+  {
+    slug: 'body-mists',
+    label: 'Body mists',
+    title: 'Body mists',
+    description: 'Refreshing, delicate scents for everyday wear.',
+  },
+  {
+    slug: 'air-fresheners',
+    label: 'Air fresheners',
+    title: 'Air fresheners',
+    description: 'Bring beautiful fragrance into your surroundings.',
+  },
+  {
+    slug: 'candles',
+    label: 'Scented candles',
+    title: 'Scented candles',
+    description: 'Create a warm and fragrant atmosphere.',
+  },
+  {
+    slug: 'diffusers',
+    label: 'Diffusers',
+    title: 'Diffusers',
+    description: 'Continuous fragrance for your favourite spaces.',
+  },
+  {
+    slug: 'deodorants',
+    label: 'Deodorants',
+    title: 'Deodorants',
+    description: 'Everyday freshness and comfort.',
+  },
+  {
+    slug: 'roll-ons',
+    label: 'Roll-ons',
+    title: 'Roll-ons',
+    description: 'Convenient fragrance and freshness on the go.',
+  },
+  {
+    slug: 'mini-perfumes',
+    label: 'Mini perfumes',
+    title: 'Mini perfumes',
+    description: 'Small sizes of your favourite fragrances.',
+  },
 ]
 
-// Finds a category from the address. Returns undefined if the slug is not one of the six.
 export function getCategory(slug: string | undefined) {
   return categories.find((category) => category.slug === slug)
 }

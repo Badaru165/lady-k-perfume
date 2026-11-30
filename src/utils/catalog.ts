@@ -24,6 +24,8 @@ export function searchText(product: Product): string {
 
   return [
     product.name,
+    product.brand,
+    product.gender,
     product.description,
     ...product.notes.top,
     ...product.notes.heart,
@@ -38,15 +40,23 @@ export function searchText(product: Product): string {
 export function sortProducts(items: Product[], sort: SortKey): Product[] {
   const list = [...items]
 
+  // Gets the lowest price available for a product.
+  const getLowestPrice = (product: Product) =>
+    Math.min(...product.sizes.map((size) => size.price))
+
   switch (sort) {
     case 'newest':
       return list.sort((a, b) => Number(b.isNew) - Number(a.isNew))
+
     case 'price-asc':
-      return list.sort((a, b) => a.price - b.price)
+      return list.sort((a, b) => getLowestPrice(a) - getLowestPrice(b))
+
     case 'price-desc':
-      return list.sort((a, b) => b.price - a.price)
+      return list.sort((a, b) => getLowestPrice(b) - getLowestPrice(a))
+
     case 'name':
       return list.sort((a, b) => a.name.localeCompare(b.name))
+
     default:
       return list
   }
