@@ -31,7 +31,7 @@ async function startSession(res: Response, userId: string) {
 
   res.cookie(SESSION_COOKIE, token, {
     httpOnly: true, // JavaScript on the page cannot read it
-    sameSite: 'lax', // not sent along with requests started by other websites
+    sameSite: 'none', // not sent along with requests started by other websites
     secure: config.isProduction, // https only, once the site is live
     maxAge: SESSION_MAX_AGE_MS,
     path: '/',
