@@ -8,7 +8,7 @@ export class ApiError extends Error {
   constructor(message: string, status: number, fields: Record<string, string> = {}) {
     super(message)
     this.status = status
-    this.fields = fields // for example { email: "Please enter a valid email." }
+    this.fields = fields
   }
 }
 
@@ -17,16 +17,24 @@ type RequestOptions = {
   body?: unknown
 }
 
-export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
+// The backend URL is supplied through the Vite environment variable.
+const API_BASE_URL = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '')
+
+export async function api<T>(
+  path: string,
+  options: RequestOptions = {},
+): Promise<T> {
   let response: Response
 
   try {
-    response = await fetch(`/api${path}`, {
+    response = await fetch(`${API_BASE_URL}/api${path}`, {
       method: options.method ?? 'GET',
       headers:
-        options.body !== undefined ? { 'Content-Type': 'application/json' } : undefined,
+        options.body !== undefined
+          ? { 'Content-Type': 'application/json' }
+          : undefined,
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
-      credentials: 'same-origin', // sends the login cookie
+      credentials: 'include',
     })
   } catch {
     throw new ApiError(
@@ -35,7 +43,6 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
     )
   }
 
-  // "204 No Content": the server succeeded and has nothing to send back.
   if (response.status === 204) return undefined as T
 
   let data: unknown = null
@@ -47,7 +54,10 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
   }
 
   if (!response.ok) {
-    const problem = (data ?? {}) as { error?: string; fields?: Record<string, string> }
+    const problem = (data ?? {}) as {
+      error?: string
+      fields?: Record<string, string>
+    }
 
     throw new ApiError(
       problem.error ?? 'Something went wrong. Please try again.',
