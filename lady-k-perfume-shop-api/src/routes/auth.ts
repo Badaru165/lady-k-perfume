@@ -30,9 +30,9 @@ async function startSession(res: Response, userId: string) {
   const token = await createSession(userId)
 
   res.cookie(SESSION_COOKIE, token, {
-    httpOnly: true, // JavaScript on the page cannot read it
-    sameSite: 'none', // not sent along with requests started by other websites
-    secure: config.isProduction, // https only, once the site is live
+    httpOnly: true,
+    sameSite: 'none',
+    secure: config.cookieSecure,
     maxAge: SESSION_MAX_AGE_MS,
     path: '/',
   })
@@ -65,15 +65,11 @@ authRouter.post(
     const passwordHash = await hashPassword(password)
 
     try {
-      // The role is ALWAYS "customer" here. It is never read from the request,
-      // so nobody can register themselves as an admin.
       const user = await createUser({ name, email, passwordHash, role: 'customer' })
 
       await startSession(res, user.id)
       res.status(201).json({ user })
     } catch (error) {
-      // 23505 = PostgreSQL's "unique violation": two people registering the
-      // same email at the same moment.
       if ((error as { code?: string }).code === '23505') {
         res.status(409).json(alreadyUsed)
         return
@@ -99,13 +95,11 @@ authRouter.post(
     const { email, password } = parsed.data
     const account = await findUserByEmail(email)
 
-    // Always do the slow password check, even when the email doesn't exist.
     const passwordIsRight = await verifyPassword(
       password,
       account?.password_hash ?? DUMMY_HASH,
     )
 
-    // The same answer for "no such email" and "wrong password".
     if (!account || !passwordIsRight) {
       res.status(401).json({ error: 'Incorrect email or password.' })
       return
@@ -129,7 +123,6 @@ authRouter.post(
   asyncHandler(async (req, res) => {
     const token: unknown = req.cookies?.[SESSION_COOKIE]
 
-    // Delete the session on the server too, so the old cookie is useless.
     if (typeof token === 'string' && token) await deleteSession(token)
 
     res.clearCookie(SESSION_COOKIE, { path: '/' })

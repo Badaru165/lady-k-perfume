@@ -4,6 +4,7 @@ import 'dotenv/config'
 export const config = {
   port: Number(process.env.PORT) || 4000,
   isProduction: process.env.NODE_ENV === 'production',
+  cookieSecure: process.env.COOKIE_SECURE === 'true',
   databaseUrl: process.env.DATABASE_URL ?? '',
   databaseSsl: process.env.DATABASE_SSL === 'true',
   resendApiKey: process.env.RESEND_API_KEY ?? '',
