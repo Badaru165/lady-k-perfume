@@ -6,4 +6,5 @@ export const config = {
   isProduction: process.env.NODE_ENV === 'production',
   databaseUrl: process.env.DATABASE_URL ?? '',
   databaseSsl: process.env.DATABASE_SSL === 'true',
+  resendApiKey: process.env.RESEND_API_KEY ?? '',
 }

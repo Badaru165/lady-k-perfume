@@ -14,6 +14,7 @@ import { createOrderSchema, trackSchema } from '../orders/schemas'
 import { asyncHandler } from '../utils/asyncHandler'
 import { param } from '../utils/params'
 import { validationError } from '../utils/validation'
+import { sendNewOrderEmail } from '../services/email'
 
 export const ordersRouter = Router()
 
@@ -110,16 +111,22 @@ ordersRouter.post(
     const { shipping, total } = getTotals(subtotal)
 
     const order = await insertOrder({
-      userId: req.user?.id ?? null, // attached to the account if signed in
-      customer,
-      paymentMethod,
-      lines,
-      subtotal,
-      shipping,
-      total,
-    })
+  userId: req.user?.id ?? null,
+  customer,
+  paymentMethod,
+  lines,
+  subtotal,
+  shipping,
+  total,
+})
 
-    res.status(201).json({ order })
+try {
+  await sendNewOrderEmail(order)
+} catch (emailError) {
+  console.error('Order notification email failed:', emailError)
+}
+
+res.status(201).json({ order })
   }),
 )
 
