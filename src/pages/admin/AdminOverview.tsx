@@ -1,9 +1,16 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import StatCard from '../../components/admin/StatCard'
 import OrderStatusBadge from '../../components/orders/OrderStatusBadge'
 import { useLoad } from '../../hooks/useLoad'
 import type { OrderStatus } from '../../types/order'
 import { fetchStats } from '../../utils/adminApi'
+import {
+  disablePushNotifications,
+  enablePushNotifications,
+  getPushNotificationStatus,
+  isPushSupported,
+} from '../../utils/pushNotifications'
 import { formatDate } from '../../utils/formatDate'
 import { formatPrice } from '../../utils/formatPrice'
 import { statusFlow, statusLabels } from '../../utils/orderStatus'
@@ -16,6 +23,67 @@ function AdminOverview() {
     const [stats, orders] = await Promise.all([fetchStats(), fetchAllOrders()])
     return { stats, orders }
   })
+
+  const [notificationsEnabled, setNotificationsEnabled] = useState(false)
+  const [notificationLoading, setNotificationLoading] = useState(true)
+  const [notificationMessage, setNotificationMessage] = useState('')
+  const [notificationError, setNotificationError] = useState('')
+
+  useEffect(() => {
+    let active = true
+
+    async function checkNotifications() {
+      try {
+        if (!isPushSupported()) return
+
+        const enabled = await getPushNotificationStatus()
+
+        if (active) {
+          setNotificationsEnabled(enabled)
+        }
+      } catch {
+        if (active) {
+          setNotificationError('Could not check notification settings.')
+        }
+      } finally {
+        if (active) {
+          setNotificationLoading(false)
+        }
+      }
+    }
+
+    void checkNotifications()
+
+    return () => {
+      active = false
+    }
+  }, [])
+
+  async function handleNotificationToggle() {
+    setNotificationLoading(true)
+    setNotificationMessage('')
+    setNotificationError('')
+
+    try {
+      if (notificationsEnabled) {
+        const message = await disablePushNotifications()
+        setNotificationsEnabled(false)
+        setNotificationMessage(message)
+      } else {
+        const message = await enablePushNotifications()
+        setNotificationsEnabled(true)
+        setNotificationMessage(message)
+      }
+    } catch (err) {
+      setNotificationError(
+        err instanceof Error
+          ? err.message
+          : 'Could not update notification settings.',
+      )
+    } finally {
+      setNotificationLoading(false)
+    }
+  }
 
   if (loading) {
     return (
@@ -44,6 +112,59 @@ function AdminOverview() {
 
   return (
     <div className="space-y-14">
+      <section className="border border-champagne p-6 sm:p-8">
+        <h2 className="font-display text-2xl">Order Notifications</h2>
+
+        <p className="mt-3 max-w-2xl text-sm leading-6 text-ink/70">
+          Receive an alert on this device whenever a customer places a new
+          order.
+        </p>
+
+        {!isPushSupported() ? (
+          <p className="mt-5 text-sm text-red-700">
+            Push notifications are not supported in this browser.
+          </p>
+        ) : (
+          <>
+            <p className="mt-5 text-sm text-ink/80">
+              Status:{' '}
+              <span className="font-medium">
+                {notificationLoading
+                  ? 'Checking...'
+                  : notificationsEnabled
+                    ? 'Enabled on this device'
+                    : 'Not enabled'}
+              </span>
+            </p>
+
+            <button
+              type="button"
+              onClick={handleNotificationToggle}
+              disabled={notificationLoading}
+              className="mt-5 bg-noir px-6 py-3 text-xs uppercase tracking-[0.2em] text-white transition hover:bg-ink/80 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {notificationLoading
+                ? 'Please wait...'
+                : notificationsEnabled
+                  ? 'Disable Notifications'
+                  : 'Enable Notifications'}
+            </button>
+          </>
+        )}
+
+        {notificationMessage && (
+          <p role="status" className="mt-4 text-sm text-green-700">
+            {notificationMessage}
+          </p>
+        )}
+
+        {notificationError && (
+          <p role="alert" className="mt-4 text-sm text-red-700">
+            {notificationError}
+          </p>
+        )}
+      </section>
+
       <div>
         <h2 className="font-display text-2xl">Overview</h2>
 
@@ -136,7 +257,9 @@ function AdminOverview() {
                 </div>
                 <div className="flex items-center gap-4">
                   <OrderStatusBadge status={order.status} />
-                  <span className="font-display text-lg">{formatPrice(order.total)}</span>
+                  <span className="font-display text-lg">
+                    {formatPrice(order.total)}
+                  </span>
                 </div>
               </li>
             ))}

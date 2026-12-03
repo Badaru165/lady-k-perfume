@@ -77,6 +77,18 @@ export async function initDatabase(): Promise<void> {
       user_id    TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       expires_at TIMESTAMPTZ NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS push_subscriptions (
+  endpoint        TEXT PRIMARY KEY,
+  user_id         TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  p256dh          TEXT NOT NULL,
+  auth            TEXT NOT NULL,
+  expiration_time BIGINT,
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS push_subscriptions_user_idx
+  ON push_subscriptions (user_id);
+  
     CREATE TABLE IF NOT EXISTS products (
       id          TEXT PRIMARY KEY,
       sort_order  BIGINT GENERATED ALWAYS AS IDENTITY,
