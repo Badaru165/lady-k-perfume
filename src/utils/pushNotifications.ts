@@ -9,8 +9,10 @@ type PushSubscriptionResponse = {
 }
 
 function decodeVapidKey(base64String: string): ArrayBuffer {
-  const padding = '='.repeat((4 - (base64String.length % 4)) % 4)
-  const base64 = (base64String + padding)
+  const cleanKey = base64String.trim()
+
+  const padding = '='.repeat((4 - (cleanKey.length % 4)) % 4)
+  const base64 = (cleanKey + padding)
     .replace(/-/g, '+')
     .replace(/_/g, '/')
 
@@ -23,7 +25,6 @@ function decodeVapidKey(base64String: string): ArrayBuffer {
 
   return output.buffer as ArrayBuffer
 }
-
 export function isPushSupported(): boolean {
   return (
     'serviceWorker' in navigator &&
