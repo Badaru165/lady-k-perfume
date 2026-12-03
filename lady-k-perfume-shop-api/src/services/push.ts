@@ -1,5 +1,9 @@
-import webpush from 'web-push'
+import { createRequire } from 'node:module'
 import { config } from '../config'
+
+const require = createRequire(import.meta.url)
+
+const webpush = require('web-push') as typeof import('web-push')
 
 type PushSubscription = {
   endpoint: string
@@ -18,7 +22,7 @@ type PushPayload = {
 
 export async function sendPushNotification(
   subscription: PushSubscription,
-  payload: PushPayload
+  payload: PushPayload,
 ) {
   if (
     !config.vapidPublicKey ||
@@ -31,11 +35,11 @@ export async function sendPushNotification(
   webpush.setVapidDetails(
     config.vapidSubject,
     config.vapidPublicKey,
-    config.vapidPrivateKey
+    config.vapidPrivateKey,
   )
 
   return webpush.sendNotification(
     subscription,
-    JSON.stringify(payload)
+    JSON.stringify(payload),
   )
 }
