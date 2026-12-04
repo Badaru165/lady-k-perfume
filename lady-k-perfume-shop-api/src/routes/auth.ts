@@ -16,7 +16,6 @@ import { validationError } from '../utils/validation'
 
 export const authRouter = Router()
 
-// At most 20 register/login attempts per person every 15 minutes.
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 20,
@@ -25,7 +24,6 @@ const authLimiter = rateLimit({
   message: { error: 'Too many attempts. Please try again in a few minutes.' },
 })
 
-// Signs the person in by giving the browser a cookie.
 async function startSession(res: Response, userId: string) {
   const token = await createSession(userId)
 
@@ -38,99 +36,103 @@ async function startSession(res: Response, userId: string) {
   })
 }
 
-// POST /api/auth/register
-authRouter.post(
-  '/register',
-  authLimiter,
-  asyncHandler(async (req, res) => {
-    const parsed = registerSchema.safeParse(req.body)
+authRouter.post('/register', authLimiter, asyncHandler(async (req, res) => {
+  const parsed = registerSchema.safeParse(req.body)
 
-    if (!parsed.success) {
-      res.status(400).json(validationError(parsed.error))
-      return
-    }
+  if (!parsed.success) {
+    res.status(400).json(validationError(parsed.error))
+    return
+  }
 
-    const { name, email, password } = parsed.data
+  const { name, email, password } = parsed.data
 
-    const alreadyUsed = {
-      error: 'An account with this email already exists. Try signing in.',
-      fields: { email: 'An account with this email already exists.' },
-    }
+  const alreadyUsed = {
+    error: 'An account with this email already exists. Try signing in.',
+    fields: { email: 'An account with this email already exists.' },
+  }
 
-    if (await findUserByEmail(email)) {
+  if (await findUserByEmail(email)) {
+    res.status(409).json(alreadyUsed)
+    return
+  }
+
+  const passwordHash = await hashPassword(password)
+
+  try {
+    const user = await createUser({
+      name,
+      email,
+      passwordHash,
+      role: 'customer',
+    })
+
+    await startSession(res, user.id)
+    res.status(201).json({ user })
+  } catch (error) {
+    if ((error as { code?: string }).code === '23505') {
       res.status(409).json(alreadyUsed)
       return
     }
 
-    const passwordHash = await hashPassword(password)
+    throw error
+  }
+}))
 
-    try {
-      const user = await createUser({ name, email, passwordHash, role: 'customer' })
+authRouter.post('/login', authLimiter, asyncHandler(async (req, res) => {
+  const parsed = loginSchema.safeParse(req.body)
 
-      await startSession(res, user.id)
-      res.status(201).json({ user })
-    } catch (error) {
-      if ((error as { code?: string }).code === '23505') {
-        res.status(409).json(alreadyUsed)
-        return
-      }
+  if (!parsed.success) {
+    res.status(400).json(validationError(parsed.error))
+    return
+  }
 
-      throw error
-    }
-  }),
-)
+  const { email, password } = parsed.data
+  const account = await findUserByEmail(email)
 
-// POST /api/auth/login
-authRouter.post(
-  '/login',
-  authLimiter,
-  asyncHandler(async (req, res) => {
-    const parsed = loginSchema.safeParse(req.body)
+  const passwordIsRight = await verifyPassword(
+    password,
+    account?.password_hash ?? DUMMY_HASH,
+  )
 
-    if (!parsed.success) {
-      res.status(400).json(validationError(parsed.error))
-      return
-    }
+  if (!account || !passwordIsRight) {
+    res.status(401).json({ error: 'Incorrect email or password.' })
+    return
+  }
 
-    const { email, password } = parsed.data
-    const account = await findUserByEmail(email)
+  await startSession(res, account.id)
 
-    const passwordIsRight = await verifyPassword(
-      password,
-      account?.password_hash ?? DUMMY_HASH,
-    )
+  res.json({
+    user: {
+      id: account.id,
+      name: account.name,
+      email: account.email,
+      role: account.role,
+    },
+  })
+}))
 
-    if (!account || !passwordIsRight) {
-      res.status(401).json({ error: 'Incorrect email or password.' })
-      return
-    }
+authRouter.post('/logout', asyncHandler(async (req, res) => {
+  const token: unknown = req.cookies?.[SESSION_COOKIE]
 
-    await startSession(res, account.id)
-    res.json({
-      user: {
-        id: account.id,
-        name: account.name,
-        email: account.email,
-        role: account.role,
-      },
-    })
-  }),
-)
+  if (typeof token === 'string' && token) {
+    await deleteSession(token)
+  }
 
-// POST /api/auth/logout
-authRouter.post(
-  '/logout',
-  asyncHandler(async (req, res) => {
-    const token: unknown = req.cookies?.[SESSION_COOKIE]
+  res.clearCookie(SESSION_COOKIE, { path: '/' })
+  res.status(204).end()
+}))
 
-    if (typeof token === 'string' && token) await deleteSession(token)
+// TEMPORARY: Diagnose session-cookie issues on mobile Safari.
+authRouter.get('/session-check', (req, res) => {
+  res.set('Cache-Control', 'no-store')
 
-    res.clearCookie(SESSION_COOKIE, { path: '/' })
-    res.status(204).end()
-  }),
-)
+  res.json({
+    cookieReceived: typeof req.cookies?.[SESSION_COOKIE] === 'string',
+    sessionRecognized: Boolean(req.user),
+    accountRole: req.user?.role ?? null,
+  })
+})
 
-// GET /api/auth/me
 authRouter.get('/me', (req, res) => {
   if (!req.user) {
     res.status(401).json({ error: 'Not signed in.' })
